@@ -1,0 +1,27 @@
+# Secure Metrics Agent Configuration
+
+[server]
+host = "127.0.0.1"
+port = 8080
+
+[metrics]
+# Refresh rate in seconds
+refresh_interval = 5
+# Number of snapshots to keep in cache
+cache_size = 10
+
+[theme]
+accent_color = "#00AEEF"
+dark_mode = true
+
+[monitoring]
+# Enable process monitoring
+track_processes = true
+# Number of top processes to track
+top_processes = 5
+
+# Enable network monitoring
+track_network = true
+
+# Enable disk monitoring
+track_disk = true

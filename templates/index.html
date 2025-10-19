@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Metrics Agent</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>:root { --accent: {{ACCENT_COLOR}}; }</style>
+</head>
+<body>
+    <div class="container">
+        <!-- Compact Header -->
+        <header class="header">
+            <div class="header-left">
+                <h1>Secure Metrics Agent</h1>
+                <span class="version">v0.3.0</span>
+            </div>
+            <div class="status">
+                <span class="dot"></span>
+                Live
+            </div>
+        </header>
+
+        <!-- Metrics Row -->
+        <div class="metrics-row">
+            <div class="metric">
+                <div class="metric-label">CPU</div>
+                <div class="metric-value" id="cpu">--</div>
+                <div class="metric-bar"><div class="bar-fill" id="cpu-bar"></div></div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Memory</div>
+                <div class="metric-value" id="mem">--</div>
+                <div class="metric-bar"><div class="bar-fill" id="mem-bar"></div></div>
+            </div>
+            <div class="metric">
+                <div class="metric-label">Uptime</div>
+                <div class="metric-value" id="uptime">--</div>
+                <div class="metric-info" id="hostname">--</div>
+            </div>
+        </div>
+
+        <!-- API Endpoints -->
+        <div class="section">
+            <h2>API Endpoints</h2>
+            <div class="endpoints">
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/metrics</code>
+                        <span class="desc">System metrics</span>
+                    </div>
+                    <button onclick="test('/metrics', 'r1')">Test</button>
+                </div>
+                <div id="r1" class="result"></div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/health</code>
+                        <span class="desc">Health check</span>
+                    </div>
+                    <button onclick="test('/health', 'r2')">Test</button>
+                </div>
+                <div id="r2" class="result"></div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/processes</code>
+                        <span class="desc">Top processes</span>
+                    </div>
+                    <button onclick="test('/processes', 'r3')">Test</button>
+                </div>
+                <div id="r3" class="result"></div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/disk</code>
+                        <span class="desc">Disk usage</span>
+                    </div>
+                    <button onclick="test('/disk', 'r4')">Test</button>
+                </div>
+                <div id="r4" class="result"></div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/network</code>
+                        <span class="desc">Network stats</span>
+                    </div>
+                    <button onclick="test('/network', 'r5')">Test</button>
+                </div>
+                <div id="r5" class="result"></div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/export/csv</code>
+                        <span class="desc">Export CSV</span>
+                    </div>
+                    <button onclick="window.open('/export/csv')">Download</button>
+                </div>
+
+                <div class="endpoint">
+                    <div class="endpoint-info">
+                        <span class="method">GET</span>
+                        <code>/selftest</code>
+                        <span class="desc">Diagnostics</span>
+                    </div>
+                    <button onclick="test('/selftest', 'r6')">Test</button>
+                </div>
+                <div id="r6" class="result"></div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            Built with Rust • Auto-refresh: 5s
+        </footer>
+    </div>
+
+    <script>
+        async function update() {
+            try {
+                const r = await fetch('/metrics');
+                const d = await r.json();
+                if (d.system) {
+                    const cpu = d.system.cpu_usage.toFixed(1);
+                    const mem = d.system.memory_usage_percent.toFixed(1);
+                    document.getElementById('cpu').textContent = cpu + '%';
+                    document.getElementById('mem').textContent = mem + '%';
+                    document.getElementById('cpu-bar').style.width = cpu + '%';
+                    document.getElementById('mem-bar').style.width = mem + '%';
+                    document.getElementById('uptime').textContent = fmt(d.system.uptime_seconds);
+                    document.getElementById('hostname').textContent = d.system.hostname;
+                }
+            } catch(e) {}
+        }
+
+        async function test(url, id) {
+            const el = document.getElementById(id);
+            el.style.display = 'block';
+            el.innerHTML = '<div class="loading">Loading...</div>';
+            try {
+                const t = performance.now();
+                const r = await fetch(url);
+                const d = await r.json();
+                const ms = (performance.now() - t).toFixed(0);
+                el.innerHTML = `<div class="result-header"><span class="ok">✓ ${r.status}</span><span>${ms}ms</span><button class="close-btn" onclick="closeResult('${id}')">✕</button></div><pre>${JSON.stringify(d, null, 2)}</pre>`;
+            } catch(e) {
+                el.innerHTML = `<div class="result-header"><span class="err">✗ Error</span><button class="close-btn" onclick="closeResult('${id}')">✕</button></div><pre>${e.message}</pre>`;
+            }
+        }
+
+        function closeResult(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        function fmt(s) {
+            const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60);
+            const p = [];
+            if(d>0) p.push(d+'d');
+            if(h>0) p.push(h+'h');
+            if(m>0) p.push(m+'m');
+            return p.length ? p.join(' ') : '<1m';
+        }
+
+        update();
+        setInterval(update, 5000);
+    </script>
+</body>
+</html>
